@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Игра «Бункер»</title>
+<meta name="description" content="Бункер — игра для компании: откройте карты, спорьте и решайте, кто останется снаружи. Лобби по ссылке, без регистрации.">
+<meta name="theme-color" content="#243a35">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23243a35'/%3E%3Cpath d='M9 7h8.5c3.6 0 5.7 1.8 5.7 4.6 0 1.8-.9 3.1-2.4 3.8 2 .6 3.3 2.2 3.3 4.4 0 3.2-2.4 5.2-6.3 5.2H9zm4 3.4v4h3.9c1.5 0 2.3-.8 2.3-2s-.8-2-2.3-2zm0 7.2v4.1h4.5c1.6 0 2.5-.8 2.5-2.1s-.9-2-2.5-2z' fill='%23f0b400'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Oswald:wght@500;600;700&family=PT+Mono&display=swap" rel="stylesheet">
+<style>
+/* Убежище гражданской обороны: крашеная зелёная стена, картонные личные дела, жёлтая сигнальная разметка, красные штампы.
+   Одна тема по замыслу: стена и картон не инвертируются. Раскладка — одна колонка под телефон, шапка и вкладки закреплены. */
+:root{color-scheme:light;--wall:#2f4b45;--wall-2:#243a35;--chalk:#f1ede0;--paper:#ebe2c8;--paper-2:#d9cda8;--ink:#1d211f;--ink-2:#55584c;--signal:#f0b400;--stamp:#b02a1e;--ok:#2d6a4c;
+--f-d:'Oswald','Arial Narrow','Roboto Condensed',sans-serif;--f-b:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--f-m:'PT Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--wall-2);color:var(--chalk);font:16px/1.45 var(--f-b);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-d);text-transform:uppercase;letter-spacing:.03em;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* каркас */
+.app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;position:relative;background:var(--wall);overflow:hidden}
+.top{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--wall-2)}
+.brand{flex:1;font:700 24px/1 var(--f-d);text-transform:uppercase;letter-spacing:.16em}
+.chip{font:500 13px/1 var(--f-d);text-transform:uppercase;letter-spacing:.08em;padding:6px 8px;border:1px solid rgba(241,237,224,.5);border-radius:2px;white-space:nowrap}
+.menu{width:44px;height:44px;margin-right:-10px;display:grid;place-content:center;gap:5px;background:none;border:0;cursor:pointer}
+.menu span{display:block;width:22px;height:2px;background:var(--chalk)}
+.hazard{flex:none;height:6px;background:repeating-linear-gradient(-45deg,var(--signal) 0 10px,var(--ink) 10px 20px)}
+.main{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.main>*{flex:none}
+/* общие детали */
+.hero{display:flex;flex-direction:column;gap:12px;padding:6px 0 2px}
+.hero h1{font-size:clamp(34px,10.5vw,50px);font-weight:700}
+.hero>p{max-width:34em}
+.note{font-size:14px;line-height:1.4;color:rgba(241,237,224,.8)}
+.note .pulse{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--signal);animation:pulse 1.4s ease-in-out infinite}
+.note.warn{color:var(--signal)}
+@keyframes pulse{50%{opacity:.25}}
+.card,.now,.file,.special,.sheet{background:var(--paper);color:var(--ink);border-radius:3px}
+.card{padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:22px}
+.card .note,.now .note,.sheet .note,.special .note{color:var(--ink-2)}
+.card .note.warn{color:var(--stamp)}
+.card .note .pulse,.now .note .pulse{background:var(--ink)}
+.lb{font:500 11px/1.2 var(--f-d);text-transform:uppercase;letter-spacing:.12em;color:var(--ink-2)}
+.how ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.btn{min-height:48px;padding:6px 18px;border-radius:3px;border:2px solid var(--ink);background:var(--signal);color:var(--ink);font:600 16px/1.1 var(--f-d);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.wide{width:100%}
+.btn.sm{min-height:40px;padding:4px 12px;font-size:14px}
+.btn.ghost{background:transparent}
+.btn.dark{background:var(--ink);color:var(--paper)}
+.btn.danger{background:transparent;border-color:var(--stamp);color:var(--stamp)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.row input{flex:1;min-width:0;height:48px;padding:0 12px;border-radius:3px;border:2px solid var(--ink);background:#fbf7ea;color:var(--ink);font:16px var(--f-m)}
+.num{flex:none;font:14px var(--f-m);color:var(--ink-2)}
+.nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.tag{flex:none;font:500 11px/1 var(--f-d);text-transform:uppercase;letter-spacing:.08em;padding:4px 6px;border:1px solid currentColor;border-radius:2px;color:var(--ink-2)}
+.tag.you{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tag.turn{background:var(--signal);color:var(--ink);border-color:var(--ink)}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;border:1px solid var(--ink-2)}
+.dot.on{background:var(--ok);border-color:var(--ok)}
+.x{flex:none;width:40px;height:40px;border:0;background:none;font:26px/1 var(--f-d);color:var(--ink-2);cursor:pointer}
+/* лобби */
+.count{font:14px var(--f-m);color:var(--ink-2)}
+.roster{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.roster li{display:flex;align-items:center;gap:8px;min-height:46px;border-top:1px dashed rgba(29,33,31,.35)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-height:46px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:3px;overflow:hidden}
+.seg button,.seg .val{min-width:44px;height:40px;padding:0 10px;border:0;background:transparent;font:500 14px/40px var(--f-d);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.seg button{cursor:pointer}
+.seg>*+*{border-left:2px solid var(--ink)}
+.seg .val{font-family:var(--f-m);text-transform:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.seg button[disabled]{opacity:.35;cursor:default}
+/* что происходит сейчас */
+.now{padding:16px;display:flex;flex-direction:column;gap:10px;border-left:6px solid var(--ink)}
+.now h2{font-size:26px;overflow-wrap:anywhere}
+.now.mine{background:var(--signal)}
+.now.mine .btn.pri{background:var(--ink);color:var(--signal)}
+.now.mine .note,.now.mine .meta{color:var(--ink)}
+.meta{margin-left:auto;display:flex;gap:10px;align-items:baseline;font:13px var(--f-m);color:var(--ink-2)}
+.timer{font-weight:700;color:var(--ink)}
+.timer.over{color:var(--stamp)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pick{min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:3px;background:transparent;font:500 15px var(--f-d);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.pick[aria-pressed=true]{background:var(--ink);color:var(--signal)}
+.preview{font:15px/1.35 var(--f-m);padding:10px;background:rgba(29,33,31,.12);border-radius:2px;overflow-wrap:anywhere}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}
+.cand{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px;border:2px solid var(--ink);border-radius:3px;background:transparent;text-align:left;cursor:pointer}
+.cand[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.cand[aria-pressed=true] .num{color:var(--paper-2)}
+.stamp{flex:none;margin-left:auto;font:700 12px/1 var(--f-d);text-transform:uppercase;letter-spacing:.12em;color:var(--stamp);border:2px solid var(--stamp);padding:4px 6px;border-radius:2px;transform:rotate(-4deg)}
+.stamp.in{color:var(--ok);border-color:var(--ok)}
+.stamp.big{margin:2px 0 4px;align-self:flex-start;font-size:28px;padding:8px 12px;border-width:3px;animation:slam .35s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes slam{from{transform:rotate(-4deg) scale(2.2);opacity:0}}
+.tally,.checks,.feats,.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.tally li{display:grid;grid-template-columns:minmax(72px,36%) 1fr 22px;gap:8px;align-items:center}
+.tally .bar{height:10px;background:rgba(29,33,31,.15)}
+.tally .bar i{display:block;height:100%;background:var(--ink)}
+.tally .out .bar i{background:var(--stamp)}
+.tally .n{font:700 15px var(--f-m);text-align:right}
+.checks li,.feats li{display:flex;gap:8px}
+.mk{flex:none;width:16px;font:700 15px var(--f-m)}
+.ok .mk{color:var(--ok)}
+.bad .mk{color:var(--stamp)}
+/* личные дела */
+.bar2{display:flex;justify-content:space-between;gap:10px;font:500 12px/1 var(--f-d);text-transform:uppercase;letter-spacing:.1em;color:rgba(241,237,224,.82)}
+.files{display:flex;flex-direction:column;gap:10px}
+.file{padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;border-top:5px solid var(--paper-2)}
+.file.cur{border-top-color:var(--signal)}
+.file.gone{background:#cbc3ab;color:var(--ink-2)}
+.file.gone .nm{text-decoration:line-through}
+.file header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:32px}
+.ln{display:grid;grid-template-columns:84px 1fr;gap:2px 8px;align-items:baseline;border-top:1px dashed rgba(29,33,31,.3);padding-top:6px}
+.ln .vl{font:15px/1.35 var(--f-m);overflow-wrap:anywhere}
+.ln .st{grid-column:2;justify-self:start;font:500 10px/1 var(--f-d);text-transform:uppercase;letter-spacing:.12em;padding:3px 5px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
+.ln .st.open{background:transparent;color:var(--ok);border-color:var(--ok)}
+.ln.fresh .vl{background:linear-gradient(var(--ink),var(--ink)) no-repeat right/0 100%;animation:unredact .9s ease-out both}
+@keyframes unredact{from,25%{background-size:100% 100%}to{background-size:0 100%}}
+.redact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px dashed rgba(29,33,31,.3);padding-top:8px}
+.redact i{display:block;height:12px;background:var(--ink);border-radius:1px}
+.empty{font-size:14px;color:var(--ink-2)}
+.special{padding:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:2px dashed var(--ink);background:var(--paper-2)}
+.special h3{font-size:20px}
+.special.used{opacity:.6}
+.hint{font-size:13px;color:rgba(241,237,224,.78)}
+/* бункер */
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:15px}
+.facts dt{color:var(--ink-2)}
+.facts dd{margin:0;font-family:var(--f-m)}
+.plan{display:flex;gap:6px;flex-wrap:wrap}
+.pr{min-width:44px;padding:6px 4px;border:1px solid var(--ink-2);border-radius:2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pr b{font:700 18px/1 var(--f-d)}
+.pr span{font:11px var(--f-m);color:var(--ink-2)}
+.pr.cur{background:var(--signal);border-color:var(--ink)}
+.pr.cur span{color:var(--ink)}
+.pr.past{opacity:.5}
+.log{font:13px/1.4 var(--f-m);gap:4px}
+.log li+li{border-top:1px dashed rgba(29,33,31,.25);padding-top:4px}
+/* вкладки, шторки */
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--wall-2);border-top:2px solid var(--ink)}
+.tabs button{position:relative;height:52px;border:0;background:none;color:rgba(241,237,224,.75);font:500 14px/1 var(--f-d);text-transform:uppercase;letter-spacing:.1em;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--signal);color:var(--ink)}
+.badge{position:absolute;top:10px;right:16%;width:9px;height:9px;border-radius:50%;background:var(--signal)}
+.veil{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(15,22,20,.62)}
+.sheet{position:relative;width:100%;max-height:88%;overflow-y:auto;padding:20px 16px 24px;border-radius:6px 6px 0 0;display:flex;flex-direction:column;gap:10px;animation:rise .22s ease-out}
+.sheet h2{font-size:24px;padding-right:44px}
+.sheet h3{font-size:16px;margin-top:6px}
+.sheet>.x{position:absolute;top:6px;right:6px;width:44px;height:44px}
+@keyframes rise{from{transform:translateY(24px);opacity:.4}}
+.code{font:700 34px/1 var(--f-m);letter-spacing:.2em}
+.toast{position:absolute;left:16px;right:16px;bottom:68px;z-index:6;padding:12px 14px;background:var(--ink);color:var(--chalk);border-left:6px solid var(--signal);border-radius:3px;font-size:14px}
+</style>
+<div id="app" class="app">
+<header class="top"><div class="brand">Бункер</div></header>
+<div class="hazard" aria-hidden="true"></div>
+<main id="main" class="main">
+<section class="hero">
+<h1>Мест хватит не всем</h1>
+<p>Катастрофа уже случилась. Откройте свои карты, спорьте и решайте, кого бункер не примет.</p>
+<p class="note"><span class="pulse"></span>Загружаемся…</p>
+</section>
+<section class="card how">
+<h2>Как идёт партия</h2>
+<ol>
+<li>Каждый получает личное дело: профессия, здоровье, багаж и ещё четыре карты. Их видит только владелец.</li>
+<li>В свой ход игрок открывает одну карту и объясняет, зачем он нужен бункеру.</li>
+<li>После обсуждения — голосование. Кто набрал больше голосов, остаётся снаружи.</li>
+<li>Игра заканчивается, когда людей столько же, сколько мест в бункере.</li>
+</ol>
+</section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.17.0/dist/mqtt.min.js';document.head.appendChild(s)"></script>
+<script>
+/* Карты игры. Все тексты написаны для этой страницы. */
+const TRAITS = [
+  { k: 'prof', n: 'Профессия' },
+  { k: 'bio', n: 'Биология' },
+  { k: 'health', n: 'Здоровье' },
+  { k: 'hobby', n: 'Хобби' },
+  { k: 'phobia', n: 'Фобия' },
+  { k: 'bag', n: 'Багаж' },
+  { k: 'fact', n: 'Факт' }
+];
+
+/* [название, навыки для итоговой сводки: med food tech def sci edu psy] */
+const PROFS = [
+  ['Хирург', 'med'], ['Фельдшер скорой помощи', 'med'], ['Стоматолог', 'med'], ['Ветеринар', 'med'],
+  ['Фармацевт', 'med'], ['Акушер', 'med'], ['Вирусолог', 'med sci'], ['Психотерапевт', 'psy'],
+  ['Агроном', 'food'], ['Фермер', 'food'], ['Повар', 'food'], ['Пекарь', 'food'], ['Рыбак', 'food'],
+  ['Пчеловод', 'food'], ['Егерь', 'food def'], ['Инженер-электрик', 'tech'], ['Автомеханик', 'tech'],
+  ['Сантехник', 'tech'], ['Сварщик', 'tech'], ['Программист', 'tech'], ['Инженер-строитель', 'tech'],
+  ['Плотник', 'tech'], ['Радиотехник', 'tech'], ['Оператор АЭС', 'tech sci'], ['Пилот гражданской авиации', 'tech'],
+  ['Сапёр', 'def'], ['Полицейский', 'def'], ['Пожарный', 'def'], ['Инструктор по выживанию', 'def food'],
+  ['Кинолог', 'def'], ['Биолог', 'sci'], ['Химик', 'sci'], ['Физик-ядерщик', 'sci'], ['Геолог', 'sci'],
+  ['Учитель начальных классов', 'edu'], ['Воспитатель детского сада', 'edu'], ['Историк', 'edu'],
+  ['Библиотекарь', 'edu'], ['Священник', 'psy'], ['Юрист', ''], ['Бухгалтер', ''], ['Маркетолог', ''],
+  ['Блогер', ''], ['Актёр театра', ''], ['Музыкант', ''], ['Таксист', ''], ['Курьер', ''], ['Бариста', ''],
+  ['Риелтор', ''], ['Дизайнер интерьеров', ''], ['Журналист', ''], ['Портной', ''], ['Фитнес-тренер', ''],
+  ['Моряк дальнего плавания', 'tech']
+];
+
+/* [текст, тяжесть: 0 — здоров, 1 — терпимо, 2 — серьёзно]. Первая строка может повторяться. */
+const HEALTH = [
+  ['Идеальное здоровье', 0], ['Отличная физическая форма', 0], ['Редкий иммунитет к инфекциям', 0],
+  ['Близорукость, −6', 1], ['Аллергия на пыль', 1], ['Аллергия на орехи', 1], ['Мигрени', 1],
+  ['Бессонница', 1], ['Гастрит', 1], ['Сколиоз', 1], ['Плоскостопие', 1], ['Дальтонизм', 1],
+  ['Заикание', 1], ['Потеря обоняния', 1], ['Тугоухость на одно ухо', 1], ['Хронический бронхит', 1],
+  ['Рука в гипсе после перелома', 1], ['Лунатизм', 1], ['Астма', 2], ['Сахарный диабет', 2],
+  ['Гипертония', 2], ['Аритмия', 2], ['Эпилепсия, редкие приступы', 2], ['Нарколепсия', 2],
+  ['Гемофилия', 2], ['Хроническая болезнь почек', 2], ['Травма позвоночника, ходит с тростью', 2],
+  ['Слабое сердце после операции', 2]
+];
+
+const HOBBIES = [
+  'Скалолазание', 'Садоводство', 'Рыбалка', 'Охота', 'Вязание', 'Шахматы', 'Кулинария', 'Радиолюбительство',
+  'Походы и ориентирование', 'Стрельба из лука', 'Бокс', 'Йога', 'Сбор грибов и трав', 'Столярное дело',
+  'Сборка моделей', 'Игра на гитаре', 'Настольные игры', 'Косплей', 'Нумизматика', 'Видеоигры',
+  'Астрономия', 'Фотография', 'Бальные танцы', 'Пивоварение', 'Домашнее консервирование', 'Плавание',
+  'Марафонский бег', 'Реставрация мебели', 'Дайвинг', 'Паркур', 'Волонтёрство в службе спасения',
+  'Гончарное дело', 'Пайка и электроника', 'Разведение кроликов', 'Стендап', 'Караоке', 'Медитация',
+  'Кузнечное дело', 'Ремонт велосипедов', 'Чтение фантастики', 'Сыроварение', 'Спортивное ориентирование'
+];
+
+/* Первая строка может повторяться. */
+const PHOBIAS = [
+  'Нет фобий', 'Клаустрофобия — замкнутые пространства', 'Никтофобия — темнота', 'Арахнофобия — пауки',
+  'Гемофобия — вид крови', 'Мизофобия — грязь и микробы', 'Агорафобия — открытые пространства',
+  'Акрофобия — высота', 'Аутофобия — одиночество', 'Социофобия — общение с людьми', 'Кинофобия — собаки',
+  'Мусофобия — мыши и крысы', 'Аквафобия — вода', 'Пирофобия — огонь', 'Ятрофобия — врачи',
+  'Трипанофобия — уколы', 'Фонофобия — громкие звуки', 'Гипнофобия — страх заснуть',
+  'Герпетофобия — змеи', 'Танатофобия — смерть', 'Айхмофобия — острые предметы',
+  'Инсектофобия — насекомые', 'Технофобия — сложная техника', 'Тафофобия — быть погребённым заживо',
+  'Радиофобия — радиация', 'Глоссофобия — публичные выступления', 'Орнитофобия — птицы',
+  'Апифобия — пчёлы', 'Педиофобия — куклы', 'Нозофобия — страх заболеть'
+];
+
+const BAGS = [
+  'Аптечка первой помощи', 'Ящик консервов, 48 банок', 'Охотничье ружьё и 20 патронов', 'Набор семян овощей',
+  'Портативная радиостанция', 'Солнечная панель с аккумулятором', 'Ящик с инструментами', 'Фильтр для воды',
+  'Палатка и спальный мешок', 'Гитара', 'Колода карт и настольные игры', 'Ноутбук с офлайн-энциклопедией',
+  'Счётчик Гейгера', 'Три противогаза', 'Ящик антибиотиков', 'Кот', 'Овчарка', 'Мешок картошки',
+  'Бензиновый генератор без топлива', 'Канистра бензина, 20 л', 'Швейная машинка', 'Сборник стихов',
+  'Чемодан наличных', 'Золотой слиток', 'Набор хирургических инструментов', 'Удочки и снасти',
+  'Топор и пила', 'Самогонный аппарат', 'Ящик шоколада', 'Мешок кофе', 'Детские игрушки',
+  'Семейный фотоальбом', 'Сигнальные ракеты', 'Верёвка 50 м и альпинистское снаряжение', 'Микроскоп',
+  'Учебники по медицине и агрономии', 'Велосипед', 'Арбалет', 'Дрон с камерой', 'Ящик мыла и зубной пасты',
+  'Пустой чемодан', 'Клетка с тремя курами', 'Мешок соли', 'Ручная швейная игла и нитки'
+];
+
+const FACTS = [
+  'Курсы первой помощи', 'Срочная служба в армии', 'Умеет принимать роды', 'Знает, где спрятан склад продовольствия',
+  'Победа в кулинарном телешоу', 'Не умеет хранить секреты', 'Не ест мясо', 'Говорит на пяти языках',
+  'Фотографическая память', 'Детство в деревне: умеет вести хозяйство', 'Жульничает в карты',
+  'Храпит так, что слышно через стену', 'Отлично рассказывает истории', 'Паникует в стрессовых ситуациях',
+  'Чинит любую электронику', 'Чемпионский титул по боксу', 'Ни разу в жизни не простужается', 'Ест за троих',
+  'Умеет варить мыло и свечи', 'Зимовка на арктической метеостанции', 'Ведёт дневник и всё записывает',
+  'Знает азбуку Морзе', 'Мастер спорта по плаванию', 'Четыре курса мединститута', 'Умеет вскрывать замки',
+  'Плохо переносит критику', 'Умеет шить и чинить одежду', 'Разбирается в лекарственных травах',
+  'Избегает физического труда', 'Прирождённый лидер', 'Спорит по любому поводу', 'Водительские права всех категорий',
+  'Одиночный поход на 30 дней', 'Боится принимать решения', 'Ориентируется без карты и компаса',
+  'Играет на аккордеоне', 'Прячет от всех бутылку коньяка', 'Волонтёрство в хосписе', 'Дом, построенный своими руками',
+  'Умеет добывать огонь без спичек', 'Знает наизусть справочник лекарств', 'Не может долго молчать'
+];
+
+/* m — сколько месяцев придётся провести в бункере */
+const CATS = [
+  { t: 'Ядерная война', m: 60, d: 'Обмен ударами длился сорок минут. Крупные города стёрты, на поверхности радиоактивные осадки и ядерная зима.' },
+  { t: 'Пандемия', m: 24, d: 'Вирус с месячным инкубационным периодом обошёл планету раньше, чем его заметили. Передаётся по воздуху, лекарства нет.' },
+  { t: 'Падение астероида', m: 36, d: 'Удар пришёлся на океан. Цунами смыли побережья, пылевая завеса закрыла солнце, урожаи погибли.' },
+  { t: 'Извержение супервулкана', m: 48, d: 'Пепел засыпал полконтинента. Воздух наверху режет лёгкие, реки отравлены, лето не наступает.' },
+  { t: 'Восстание машин', m: 18, d: 'Автономные системы обороны признали людей угрозой. Улицы патрулируют дроны, связь под их контролем.' },
+  { t: 'Химическая катастрофа', m: 24, d: 'Цепочка аварий на заводах отравила воздух и воду целого региона. Без фильтров наверху не прожить и часа.' },
+  { t: 'Новый ледниковый период', m: 72, d: 'Тёплые течения остановились. Температура упала до −60 °C, города вмёрзли в лёд за одну зиму.' },
+  { t: 'Солнечная супервспышка', m: 12, d: 'Электросети и вся электроника сгорели за ночь. Озоновый слой разрушен: дневной свет обжигает кожу.' },
+  { t: 'Споры-паразиты', m: 36, d: 'Неизвестный грибок за сезон уничтожил посевы. Его споры висят в воздухе и поражают лёгкие.' },
+  { t: 'Всемирный потоп', m: 24, d: 'Ледники растаяли быстрее прогнозов. Равнины ушли под воду, ваш бункер — в скале над новым морем.' },
+  { t: 'Зомби-вирус', m: 12, d: 'Заражённые агрессивны и не чувствуют боли, укус передаёт вирус за несколько часов. Города потеряны.' }
+];
+
+const FEATS_GOOD = [
+  'Гидропонная теплица', 'Медпункт с запасом лекарств', 'Мастерская с инструментами', 'Скважина с чистой водой',
+  'Библиотека на 3000 книг', 'Дизель-генератор и топливо на год', 'Радиоузел дальней связи', 'Спортзал',
+  'Оружейная комната', 'Склад тёплой одежды', 'Новая система фильтрации воздуха', 'Кухня с дровяной печью',
+  'Детская игровая комната', 'Небольшая лаборатория', 'Ферма с кроликами'
+];
+const FEATS_BAD = [
+  'Вентиляция работает с перебоями', 'В одном отсеке завелись крысы', 'Генератор сломан: нужен ремонт',
+  'Половина консервов просрочена', 'В спальном отсеке течёт потолок', 'Дверь оружейной заклинило',
+  'Нет горячей воды', 'Работает только аварийное освещение', 'Одна уборная на всех'
+];
+
+/* Особые условия. e — эффект, k — карта, tg — нужна цель, fix — индекс фиксированного значения */
+const SPECIALS = [
+  { n: 'Рокировка', d: 'Поменяйтесь профессией с любым игроком.', e: 'swap', k: 'prof', tg: 1 },
+  { n: 'Чужой рюкзак', d: 'Поменяйтесь багажом с любым игроком.', e: 'swap', k: 'bag', tg: 1 },
+  { n: 'Обмен диагнозами', d: 'Поменяйтесь здоровьем с любым игроком.', e: 'swap', k: 'health', tg: 1 },
+  { n: 'Второй диплом', d: 'Получите новую случайную профессию вместо своей.', e: 'self', k: 'prof' },
+  { n: 'Чудесное исцеление', d: 'Ваше здоровье становится идеальным.', e: 'self', k: 'health', fix: 0 },
+  { n: 'Курс терапии', d: 'Вы избавляетесь от фобии.', e: 'self', k: 'phobia', fix: 0 },
+  { n: 'Эпидемия', d: 'Все, кто ещё в игре, получают новое случайное здоровье.', e: 'all', k: 'health' },
+  { n: 'Перепутанный багаж', d: 'Все, кто ещё в игре, получают новый случайный багаж.', e: 'all', k: 'bag' },
+  { n: 'Досье вскрыто', d: 'Откройте всем одну случайную закрытую карту выбранного игрока.', e: 'expose', tg: 1 },
+  { n: 'Двойной голос', d: 'В этом раунде ваш голос считается за два.', e: 'dbl' },
+  { n: 'Неприкосновенность', d: 'В этом раунде вас нельзя изгнать.', e: 'imm' },
+  { n: 'Поручительство', d: 'Выбранного игрока нельзя изгнать в этом раунде.', e: 'immo', tg: 1 },
+  { n: 'Запасной отсек', d: 'В бункере находится ещё одно место.', e: 'seat+' },
+  { n: 'Обвал', d: 'Один отсек завалило: в бункере на одно место меньше.', e: 'seat-' }
+];
+
+/* Правила партии. Чистые функции над состоянием стола S; менять S может только ведущий. */
+const Game = (() => {
+  const MAXP = 16, MINP = 3;
+  const TK = TRAITS.map(t => t.k);
+  const TN = {}; TRAITS.forEach(t => { TN[t.k] = t.n; });
+  const rnd = n => Math.floor(Math.random() * n);
+  const pick = a => a[rnd(a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
+  const years = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'год' : (a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'года' : 'лет'); };
+  const span = m => { const y = Math.floor(m / 12), r = m % 12; return (y ? y + ' ' + years(y) : '') + (y && r ? ' ' : '') + (r ? r + ' мес.' : ''); };
+  const cleanNick = s => Array.from(String(s == null ? '' : s)).filter(ch => { const c = ch.codePointAt(0); return c >= 32 && c !== 127 && !(c >= 0x200b && c <= 0x200f) && !(c >= 0x2028 && c <= 0x202f) && c !== 0xfeff; }).join('').replace(/\s+/g, ' ').trim().split('').slice(0, 18).join('').trim();
+  const P = (S, pid) => S.players.find(p => p.pid === pid);
+  const alive = S => S.players.filter(p => p.alive);
+  const need = S => alive(S).length - S.bun.seats;
+  const hidden = p => TK.filter(k => !p.rev[k]);
+  const log = (S, t) => { S.log.push(t); if (S.log.length > 40) S.log.splice(0, S.log.length - 40); };
+
+  function newTable(host, nick) {
+    return { gid: 'g' + Date.now().toString(36) + rnd(1e6).toString(36), t0: Date.now(), v: 0, host, phase: 'lobby',
+      set: { rounds: 5, seats: 0, timer: 60, sp: 1 }, players: [{ pid: host, nick: cleanNick(nick) || 'Ведущий' }], kick: {}, log: [] };
+  }
+  function toLobby(S) {
+    const keep = S.players.map(p => ({ pid: p.pid, nick: p.nick }));
+    const T = newTable(S.host, '');
+    T.players = keep; T.set = S.set; T.v = S.v;
+    Object.keys(S).forEach(k => { delete S[k]; });
+    Object.assign(S, T);
+  }
+  const seatsFor = (S, n) => S.set.seats > 0 ? Math.max(1, Math.min(S.set.seats, n - 1)) : Math.max(1, Math.floor(n / 2));
+
+  /* ---- раздача ---- */
+  function genBio() {
+    const g = rnd(2) ? 'm' : 'f';
+    const a = 18 + rnd(20) + rnd(20) + rnd(16);
+    const f = a <= (g === 'f' ? 45 : 60) && rnd(100) < 85 ? 1 : 0;
+    return { g, a, f, t: (g === 'm' ? 'Мужчина' : 'Женщина') + ', ' + a + ' ' + years(a) + ' · ' + (f ? 'может иметь детей' : 'не может иметь детей') };
+  }
+  function freeIdx(S, key, len, dupOk) {
+    const u = {}; S.players.forEach(q => { if (q.tr && q.tr[key] && q.tr[key].i != null) u[q.tr[key].i] = 1; });
+    const free = []; for (let i = 0; i < len; i++) if (!u[i] || i === dupOk) free.push(i);
+    return free.length ? pick(free) : rnd(len);
+  }
+  function fixed(key, i) {
+    if (key === 'health') return { i, t: HEALTH[i][0], s: HEALTH[i][1] };
+    return { i, t: PHOBIAS[i] };
+  }
+  function draw(S, key, p) {
+    const age = p.tr && p.tr.bio ? p.tr.bio.a : 30;
+    if (key === 'bio') return genBio();
+    if (key === 'prof') { const i = freeIdx(S, key, PROFS.length); const y = Math.min(Math.max(0, age - 20), 1 + rnd(24)); return { i, t: PROFS[i][0] + (y ? ', стаж ' + y + ' ' + years(y) : ', без опыта') }; }
+    if (key === 'health') return fixed(key, rnd(100) < 22 ? 0 : freeIdx(S, key, HEALTH.length, 0));
+    if (key === 'phobia') return fixed(key, rnd(100) < 12 ? 0 : freeIdx(S, key, PHOBIAS.length, 0));
+    if (key === 'hobby') { const i = freeIdx(S, key, HOBBIES.length); const y = Math.max(1, Math.min(age - 10, 1 + rnd(15))); return { i, t: HOBBIES[i] + ', ' + y + ' ' + years(y) }; }
+    if (key === 'bag') { const i = freeIdx(S, key, BAGS.length); return { i, t: BAGS[i] }; }
+    const i = freeIdx(S, key, FACTS.length); return { i, t: FACTS[i] };
+  }
+  function start(S) {
+    const n = S.players.length; if (S.phase !== 'lobby' || n < MINP) return false;
+    const seats = seatsFor(S, n), c = rnd(CATS.length), stay = CATS[c].m;
+    S.cat = { i: c, pop: 1 + rnd(9) };
+    S.bun = { seats, area: seats * (5 + rnd(6)) + rnd(10), stay, food: Math.max(3, Math.round(stay * (0.5 + Math.random() * 0.8))),
+      g: shuffle(FEATS_GOOD.map((_, i) => i)).slice(0, 2 + rnd(2)), b: shuffle(FEATS_BAD.map((_, i) => i)).slice(0, 1 + rnd(2)) };
+    const deck = shuffle(SPECIALS.map((_, i) => i));
+    S.players.forEach(p => { p.alive = 1; p.out = 0; p.rev = {}; p.rr = 0; p.tr = {}; });
+    S.players.forEach(p => { p.tr.bio = genBio(); });
+    ['prof', 'health', 'hobby', 'phobia', 'bag', 'fact'].forEach(k => S.players.forEach(p => { p.tr[k] = draw(S, k, p); }));
+    S.players.forEach((p, i) => { p.sp = S.set.sp ? { i: deck[i % deck.length], u: 0 } : null; });
+    S.imm = {}; S.dbl = {}; S.vc = 0; S.vote = null; S.res = null; S.lr = null; S.log = []; S.kick = {};
+    S.round = 1; log(S, 'Катастрофа: ' + CATS[c].t + '. Мест в бункере: ' + seats + '.');
+    beginRound(S); return true;
+  }
+
+  /* ---- раунды и ходы ---- */
+  function exFor(S) {
+    const n = need(S); if (n <= 0) return 0;
+    if (S.round === 1 && S.set.rounds > 1) return 0;
+    const slots = S.set.rounds - S.round + 1;
+    return slots <= 1 ? n : Math.floor(n / slots);
+  }
+  function beginRound(S) {
+    const a = alive(S).map(p => p.pid), k = (S.round - 1) % a.length;
+    S.ord = a.slice(k).concat(a.slice(0, k)); S.turn = 0; S.phase = 'reveal'; S.ts = Date.now(); S.vote = null; S.res = null;
+    log(S, 'Раунд ' + S.round + ' из ' + S.set.rounds + '.');
+    settle(S);
+  }
+  function settle(S) {
+    while (S.turn < S.ord.length && !(P(S, S.ord[S.turn]) || {}).alive) S.turn++;
+    if (S.turn >= S.ord.length) { S.phase = 'discuss'; S.ex = exFor(S); S.ts = Date.now(); }
+  }
+  function advance(S) { S.turn++; S.ts = Date.now(); settle(S); }
+  function reveal(S, p, k, own) {
+    p.rev[k] = 1; if (own) p.rr = S.round;
+    S.lr = { p: p.pid, k, n: (S.lr ? S.lr.n : 0) + 1 };
+    if (own) log(S, p.nick + ' — ' + TN[k] + ': ' + p.tr[k].t);
+  }
+  function canReveal(S, p, k) { return TK.indexOf(k) >= 0 && !p.rev[k] && p.rr !== S.round && (S.round > 1 || k === 'prof' || !!p.rev.prof); }
+  function skipTurn(S) {
+    if (S.phase !== 'reveal') return false;
+    const p = P(S, S.ord[S.turn]); if (!p) return false;
+    if (p.rr !== S.round) { const hk = hidden(p); if (hk.length) reveal(S, p, S.round === 1 && !p.rev.prof ? 'prof' : pick(hk), true); }
+    advance(S); return true;
+  }
+
+  /* ---- голосование ---- */
+  const cands = S => alive(S).filter(p => S.imm[p.pid] !== S.round).map(p => p.pid);
+  function openVote(S, left, list, re) {
+    S.vc++; S.vote = { id: S.vc, c: list, v: {}, left, re: re ? 1 : 0 }; S.phase = 'vote'; S.ts = Date.now(); S.res = null;
+    if (!list.length) { S.res = { out: null, by: 'none', tally: {}, left: 0 }; S.phase = 'voteResult'; log(S, 'Изгонять некого: все под защитой.'); }
+    else if (list.length === 1) exile(S, list[0], 'solo', {});
+  }
+  function tally(S) {
+    const vt = S.vote, cnt = {}; vt.c.forEach(c => { cnt[c] = 0; });
+    alive(S).forEach(p => { const t = vt.v[p.pid]; if (t && cnt[t] != null && t !== p.pid) cnt[t] += S.dbl[p.pid] === S.round ? 2 : 1; });
+    const max = Math.max.apply(null, vt.c.map(c => cnt[c]));
+    const top = vt.c.filter(c => cnt[c] === max);
+    if (top.length === 1) return exile(S, top[0], 'vote', cnt);
+    if (!vt.re) {
+      log(S, 'Ничья: ' + top.map(c => P(S, c).nick).join(', ') + '. Переголосование.');
+      openVote(S, vt.left, top, true); if (S.vote) S.vote.tie = cnt; return;
+    }
+    exile(S, pick(top), 'lot', cnt);
+  }
+  function exile(S, pid, by, cnt) {
+    const p = P(S, pid); p.alive = 0; p.out = S.round;
+    S.res = { out: pid, by, tally: cnt, left: Math.max(0, (S.vote ? S.vote.left : 1) - 1) };
+    S.phase = 'voteResult'; S.ts = Date.now();
+    log(S, p.nick + (by === 'lot' ? ' остаётся снаружи по жребию.' : ' остаётся снаружи.'));
+  }
+  function finish(S) {
+    S.phase = 'final'; S.vote = null; S.ts = Date.now();
+    S.players.forEach(p => { TK.forEach(k => { p.rev[k] = 1; }); });
+    log(S, 'Двери бункера закрыты.');
+  }
+  function proceed(S) {
+    if (need(S) <= 0) return finish(S);
+    if (S.round >= S.set.rounds) { const c = cands(S); return openVote(S, need(S), c.length ? c : alive(S).map(p => p.pid), false); }
+    S.round++; beginRound(S);
+  }
+  function startVote(S) { if (S.phase !== 'discuss' || !(S.ex > 0)) return false; openVote(S, S.ex, cands(S), false); return true; }
+  function nextRound(S) { if (S.phase !== 'discuss' || S.ex > 0) return false; proceed(S); return true; }
+  function closeVote(S) { if (S.phase !== 'vote' || !Object.keys(S.vote.v).length) return false; tally(S); return true; }
+  function afterResult(S) {
+    if (S.phase !== 'voteResult') return false;
+    if (need(S) <= 0) finish(S);
+    else if (S.res && S.res.left > 0) openVote(S, S.res.left, cands(S), false);
+    else proceed(S);
+    return true;
+  }
+
+  /* ---- состав и особые условия ---- */
+  function roster(S) {
+    if (need(S) <= 0) return finish(S);
+    if (S.phase === 'reveal') settle(S);
+    else if (S.phase === 'discuss') S.ex = exFor(S);
+    else if (S.phase === 'vote') {
+      const vt = S.vote;
+      vt.c = vt.c.filter(c => (P(S, c) || {}).alive && S.imm[c] !== S.round);
+      Object.keys(vt.v).forEach(k => { if (!(P(S, k) || {}).alive || vt.c.indexOf(vt.v[k]) < 0) delete vt.v[k]; });
+      if (vt.c.length < 2) openVote(S, vt.left, cands(S), false);
+    }
+  }
+  function removePlayer(S, pid) {
+    const p = P(S, pid); if (!p) return false;
+    if (S.phase === 'lobby') { if (pid === S.host) return false; S.players = S.players.filter(x => x.pid !== pid); S.kick[pid] = 1; return true; }
+    if (!p.alive || S.phase === 'final' || alive(S).length <= 1) return false;
+    p.alive = 0; p.out = S.round; log(S, p.nick + ' выбывает из игры.');
+    roster(S); return true;
+  }
+  function playSpecial(S, p, a) {
+    const d = SPECIALS[p.sp.i]; let t = null, msg = '';
+    if (d.tg) { t = P(S, a && a.t); if (!t || !t.alive || t.pid === p.pid) return false; }
+    if (d.e === 'swap') { const x = p.tr[d.k]; p.tr[d.k] = t.tr[d.k]; t.tr[d.k] = x; msg = TN[d.k].toLowerCase() + ' — обмен с игроком ' + t.nick; }
+    else if (d.e === 'self') { p.tr[d.k] = d.fix != null ? fixed(d.k, d.fix) : draw(S, d.k, p); }
+    else if (d.e === 'all') alive(S).forEach(q => { q.tr[d.k] = draw(S, d.k, q); });
+    else if (d.e === 'expose') {
+      const hk = hidden(t);
+      if (hk.length) { const k = pick(hk); reveal(S, t, k, false); msg = t.nick + ' — ' + TN[k] + ': ' + t.tr[k].t; }
+      else msg = 'у игрока ' + t.nick + ' нет закрытых карт';
+    }
+    else if (d.e === 'dbl') S.dbl[p.pid] = S.round;
+    else if (d.e === 'imm') S.imm[p.pid] = S.round;
+    else if (d.e === 'immo') { S.imm[t.pid] = S.round; msg = 'под защитой ' + t.nick; }
+    else if (d.e === 'seat+') { S.bun.seats++; msg = 'мест теперь ' + S.bun.seats; }
+    else if (d.e === 'seat-') { if (S.bun.seats > 1) S.bun.seats--; msg = 'мест теперь ' + S.bun.seats; }
+    p.sp.u = 1; log(S, p.nick + ' разыгрывает «' + d.n + '»' + (msg ? ': ' + msg : '') + '.');
+    roster(S); return true;
+  }
+
+  /* ---- заявки игроков ---- */
+  function applyIntent(S, it) {
+    if (!it || typeof it !== 'object' || it.gid !== S.gid || typeof it.pid !== 'string') return false;
+    const p = P(S, it.pid); let ch = false;
+    if (S.phase === 'lobby') {
+      const nick = cleanNick(it.nick);
+      if (it.j && !p && nick && !S.kick[it.pid] && S.players.length < MAXP) { S.players.push({ pid: it.pid, nick }); return true; }
+      if (it.j && p && nick && nick !== p.nick) { p.nick = nick; return true; }
+      if (!it.j && p && it.pid !== S.host) { S.players = S.players.filter(x => x.pid !== it.pid); return true; }
+      return false;
+    }
+    if (!p || !p.alive || S.phase === 'final') return false;
+    if (it.sp && p.sp && !p.sp.u && (S.phase === 'reveal' || S.phase === 'discuss' || S.phase === 'vote')) { if (playSpecial(S, p, it.sp)) ch = true; }
+    if (S.phase === 'reveal' && S.ord[S.turn] === p.pid) {
+      const k = it.rv && it.rv['r' + S.round];
+      if (k && canReveal(S, p, k)) { reveal(S, p, k, true); ch = true; }
+      if (it.dn && it.dn['r' + S.round] && (p.rr === S.round || !hidden(p).length)) { advance(S); ch = true; }
+    }
+    if (S.phase === 'vote' && S.vote && p.alive) {
+      const t = it.vt && it.vt['v' + S.vote.id];
+      if (t && t !== p.pid && S.vote.c.indexOf(t) >= 0 && S.vote.v[p.pid] !== t) { S.vote.v[p.pid] = t; ch = true; }
+    }
+    return ch;
+  }
+  const voters = S => alive(S).filter(p => S.vote.c.some(c => c !== p.pid));
+  function reduce(S, intents) {
+    let any = false;
+    for (let n = 0; n < 16; n++) {
+      let ch = false;
+      for (let i = 0; i < intents.length; i++) { try { if (applyIntent(S, intents[i])) ch = true; } catch (e) { /* чужие данные не должны ронять стол */ } }
+      if (S.phase === 'vote' && S.vote) { const vs = voters(S); if (vs.length && vs.every(p => S.vote.v[p.pid])) { tally(S); ch = true; } }
+      if (!ch) break; any = true;
+    }
+    return any;
+  }
+
+  /* ---- справочные расчёты для экрана ---- */
+  function plan(S) {
+    const out = []; let n = need(S), cur = 0;
+    if (S.phase === 'reveal') cur = exFor(S); else if (S.phase === 'discuss') cur = S.ex; else if (S.phase === 'vote') cur = S.vote.left; else if (S.phase === 'voteResult') cur = S.res ? S.res.left : 0;
+    for (let r = 1; r <= S.set.rounds; r++) {
+      const done = S.players.filter(p => p.out === r).length;
+      if (r < S.round || S.phase === 'final') out.push(done);
+      else if (r === S.round) { out.push(done + cur); n -= cur; }
+      else { const slots = S.set.rounds - r + 1; const e = n <= 0 ? 0 : (slots <= 1 ? n : Math.floor(n / slots)); out.push(e); n -= e; }
+    }
+    return out;
+  }
+  function verdict(S) {
+    const a = alive(S), tags = {};
+    a.forEach(p => { (PROFS[p.tr.prof.i][1] || '').split(' ').forEach(t => { if (t) (tags[t] = tags[t] || []).push(p.nick); }); });
+    const fm = a.some(p => p.tr.bio.g === 'm' && p.tr.bio.f), ff = a.some(p => p.tr.bio.g === 'f' && p.tr.bio.f);
+    const sick = a.filter(p => p.tr.health.s === 2).length;
+    const checks = [
+      { n: 'Медицина', ok: !!tags.med, who: tags.med }, { n: 'Пропитание', ok: !!tags.food, who: tags.food },
+      { n: 'Техника и ремонт', ok: !!tags.tech, who: tags.tech }, { n: 'Безопасность', ok: !!tags.def, who: tags.def },
+      { n: 'Продолжение рода', ok: fm && ff, who: null }
+    ];
+    let score = checks.filter(c => c.ok).length; if (sick * 2 > a.length) score--;
+    const text = score >= 5 ? 'Группа пережила катастрофу и вышла на поверхность в полном составе.'
+      : score >= 3 ? 'Группа продержалась до конца срока, но далось это тяжело.'
+      : score >= 1 ? 'Умений и запасов не хватило: до конца срока дожили не все.'
+      : 'Бункер стал ловушкой. Наружу не вышел никто.';
+    return { checks, score, text, sick };
+  }
+
+  return { MAXP, MINP, TK, TN, years, span, cleanNick, P, alive, need, hidden, newTable, toLobby, seatsFor, start, exFor, canReveal,
+    skipTurn, startVote, nextRound, closeVote, afterResult, removePlayer, reduce, voters, plan, verdict };
+})();
+
+/* Версия для открытого сайта: без аккаунтов. Стол ведёт телефон ведущего и рассылает его через
+   публичные MQTT-брокеры; игроки шлют заявки туда же. Сообщения идемпотентны, поэтому брокеров несколько. */
+(function () {
+  'use strict';
+  const G = Game, TN = G.TN;
+  const root = document.getElementById('app');
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const store = s => ({ get(k) { try { return s().getItem(k); } catch (e) { return null; } }, set(k, v) { try { s().setItem(k, v); } catch (e) { /* без хранилища тоже работаем */ } } });
+  const ls = store(() => localStorage), ss = store(() => sessionStorage);
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  let TAB = ss.get('bunker.tab'); if (!TAB) { TAB = 't' + rid() + rid(); ss.set('bunker.tab', TAB); }
+  const BROKERS = window.BUNKER_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+  let S = null, loaded = false, conns = [], base = '', lease = false;
+  const intents = {}, seen = {};
+  const my = { pid: null, intent: null };
+  const cap = { ready: false, failed: false, slow: false, up: 0, hostAt: Date.now() };
+  const ui = { sentAt: 0, tab: 'table', sheet: null, nick: '', code: '', codeIn: '', link: false, sel: null, vsel: null, spt: null, key: '', localTs: 0, joinAt: 0, toast: '', toastAt: 0, lrSeen: -1, freshUntil: 0, freshKey: '' };
+
+  /* ---------- состояние и роли ---------- */
+  const me = () => (S && S.players ? G.P(S, my.pid) : null);
+  const isHostPid = () => !!S && S.host === my.pid;
+  const activeHost = () => isHostPid() && lease;
+  const hostSilent = () => !!S && !isHostPid() && Date.now() - cap.hostAt > 40000;
+  const nextSeq = () => Math.max(Date.now(), ((my.intent && my.intent.seq) || 0) + 1);
+  const fresh = () => Date.now() - ui.sentAt < 6000;
+  const dots = () => activeHost();
+  const online = () => { const o = {}, now = Date.now(); Object.keys(seen).forEach(p => { if (now - seen[p] < 50000) o[p] = 1; }); o[my.pid] = 1; return o; };
+  const link = () => location.origin + location.pathname + '#' + ui.code;
+  const parseCode = s => String(s || '').replace(/^#/, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const validTable = d => !!d && typeof d === 'object' && typeof d.gid === 'string' && typeof d.host === 'string' && typeof d.phase === 'string' && typeof d.v === 'number' && Array.isArray(d.players) && !!d.set;
+
+  function toast(t) { ui.toast = t; ui.toastAt = Date.now(); render(); setTimeout(() => { if (Date.now() - ui.toastAt >= 3400) { ui.toast = ''; render(); } }, 3500); }
+
+  /* ---------- связь ---------- */
+  function connect(n) {
+    base = 'bunker-party/v1/' + ui.code + '/';
+    if (typeof mqtt === 'undefined' || !mqtt.connect) {   // библиотека связи ещё грузится (или грузится с запасного адреса)
+      if ((n || 0) < 40) { setTimeout(() => connect((n || 0) + 1), 300); return; }
+      cap.failed = true; render(); return;
+    }
+    conns = BROKERS.map(url => {
+      let c = null;
+      try { c = mqtt.connect(url, { clientId: 'bk_' + rid() + rid(), clean: true, keepalive: 25, reconnectPeriod: 2500, connectTimeout: 8000 }); } catch (e) { return null; }
+      c.on('connect', () => { c.subscribe([base + 's', base + 'i/+', base + 'h'], { qos: 0 }, () => { count(); if (activeHost() && S) pubState(); else { pub('h', { p: my.pid }); pubIntent(); } }); });
+      c.on('message', onMsg); c.on('close', count); c.on('offline', count); c.on('error', () => {});
+      return c;
+    }).filter(Boolean);
+    if (!conns.length) cap.failed = true;
+  }
+  function count() { cap.up = conns.filter(c => c.connected).length; soon(); }
+  function pub(sub, obj, retain) {
+    const m = obj == null ? '' : JSON.stringify(obj);
+    conns.forEach(c => { if (c.connected) { try { c.publish(base + sub, m, { qos: 1, retain: !!retain }); } catch (e) { /* уйдёт со следующим пульсом */ } } });
+  }
+  function onMsg(topic, payload) {
+    if (!base || topic.indexOf(base) !== 0) return;
+    const sub = topic.slice(base.length); let d = null, text = '';
+    try { text = typeof payload === 'string' ? payload : new TextDecoder().decode(payload); if (text) d = JSON.parse(text); } catch (e) { return; }
+    if (sub === 's') { if (d === null) onTable(null); else if (validTable(d)) { cap.hostAt = Date.now(); onTable(d); } }
+    else if (sub === 'h') { if (activeHost() && S) stateSoon(); }
+    else if (sub.indexOf('i/') === 0) {
+      const pid = sub.slice(2);
+      if (!d || typeof d !== 'object' || d.pid !== pid) return;
+      const o = intents[pid]; if (!o || (d.seq || 0) >= (o.seq || 0)) intents[pid] = d;
+      seen[pid] = Date.now(); hostTick(); soon();
+    }
+  }
+  let stT = 0; function stateSoon() { if (stT) return; stT = setTimeout(() => { stT = 0; pubState(); }, 250); }
+  function pubState() { if (S && activeHost()) pub('s', S, true); }
+  function pubIntent() { if (my.intent && ui.code) pub('i/' + my.pid, my.intent, true); }
+  function beat() { if (!ui.code) return; if (activeHost()) pubState(); else if (my.intent) pubIntent(); if (hostSilent() || !cap.up) render(); }
+
+  /* ---------- стол ---------- */
+  const tableKey = () => 'bunker.table.' + ui.code;
+  function saveTable() { if (S && ui.code && isHostPid()) ls.set(tableKey(), JSON.stringify(S)); }
+  function savedTable() { try { const d = JSON.parse(ls.get(tableKey()) || 'null'); return validTable(d) && d.host === my.pid ? d : null; } catch (e) { return null; } }
+  function commit() { S.v = (S.v || 0) + 1; S.w = TAB; saveTable(); pubState(); changed(); }
+  function hostTick() { if (!activeHost() || !S) return; if (G.reduce(S, allIntents())) commit(); }
+  function allIntents() {
+    const out = [];
+    Object.keys(intents).forEach(p => { const it = intents[p]; if (it && it.gid === S.gid && p !== my.pid) out.push(it); });
+    if (my.intent && my.intent.gid === S.gid) out.push(my.intent);
+    return out;
+  }
+  function onTable(d) {
+    if (!d) { if (activeHost()) return; if (S) { S = null; loaded = true; changed(); } return; }
+    if (S && d.gid === S.gid) { if (d.v <= S.v) return; }
+    else if (S && (d.t0 || 0) <= (S.t0 || 0)) return;
+    loaded = true; cap.slow = false; S = clone(d); saveTable(); changed();
+  }
+  function leaseLoop() {
+    if (!isHostPid()) { lease = false; return; }
+    const k = 'bunker.host.' + ui.code, now = Date.now(); let o = null;
+    try { o = JSON.parse(ls.get(k) || 'null'); } catch (e) { o = null; }
+    if (!o || o.tab === TAB || now - o.t > 7000) {
+      ls.set(k, JSON.stringify({ tab: TAB, t: now }));
+      if (!lease) { lease = true; const d = savedTable(); if (d && S && (d.gid === S.gid ? d.v > S.v : (d.t0 || 0) > (S.t0 || 0))) S = d; hostTick(); pubState(); render(); }
+    } else if (lease) { lease = false; render(); }
+  }
+
+  /* ---------- заявка игрока ---------- */
+  function saveIntent() { ls.set('bunker.intent', my.intent ? JSON.stringify(my.intent) : ''); }
+  function setIntent(patch) {
+    if (!S) return;
+    if (!my.intent || my.intent.gid !== S.gid) my.intent = { gid: S.gid, pid: my.pid, nick: (me() || {}).nick || ui.nick, j: 1 };
+    Object.keys(patch).forEach(k => { const v = patch[k]; my.intent[k] = v && typeof v === 'object' && !Array.isArray(v) && k !== 'sp' ? Object.assign({}, my.intent[k], v) : v; });
+    my.intent.seq = nextSeq(); ui.sentAt = Date.now(); saveIntent(); pubIntent(); hostTick(); render(); setTimeout(render, 6200);
+  }
+  function syncIntent() {
+    if (!S) return;
+    if (my.intent && my.intent.gid === S.gid) return;
+    const was = my.intent, p = me();
+    if (p || (was && was.j && was.nick && S.phase === 'lobby' && !(S.kick && S.kick[my.pid]))) {
+      my.intent = { gid: S.gid, pid: my.pid, nick: p ? p.nick : was.nick, j: 1, seq: nextSeq() }; saveIntent(); pubIntent();
+    } else if (was) { my.intent = null; saveIntent(); }
+  }
+
+  /* ---------- реакция на изменения ---------- */
+  function changed() {
+    syncIntent();
+    if (S && S.phase !== 'lobby') {
+      const key = [S.gid, S.phase, S.round, S.turn, S.vote ? S.vote.id : 0].join('|');
+      if (key !== ui.key) {
+        const live = ui.key !== '' && Math.abs(Date.now() - (S.ts || 0)) < 20000;
+        ui.key = key; ui.localTs = live ? Date.now() : (S.ts || Date.now()); ui.sel = null; ui.vsel = null;
+        const p = me(), mine = S.phase === 'reveal' && S.ord[S.turn] === my.pid;
+        if (mine || S.phase === 'voteResult' || S.phase === 'final' || (S.phase === 'vote' && p && p.alive)) { ui.tab = 'table'; scrollTop(); }
+      }
+      if (S.lr && S.lr.n !== ui.lrSeen) { if (ui.lrSeen >= 0) { ui.freshKey = S.lr.p + ':' + S.lr.k; ui.freshUntil = Date.now() + 1300; } ui.lrSeen = S.lr.n; }
+    } else { ui.key = ''; ui.lrSeen = S ? 0 : -1; }
+    if (isHostPid() && !lease) leaseLoop();
+    hostTick(); render();
+  }
+  function scrollTop() { const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
+  let raf = 0; function soon() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+  /* ---------- запуск ---------- */
+  function enter() {
+    const d = savedTable(); if (d) { S = d; loaded = true; }
+    connect();
+    setTimeout(() => { if (!loaded) { cap.slow = true; render(); } }, 9000);
+    if (S) changed();
+  }
+  function boot() {
+    my.pid = ls.get('bunker.pid') || ss.get('bunker.pid') || ('p' + rid() + rid());
+    ls.set('bunker.pid', my.pid); ss.set('bunker.pid', my.pid);
+    try { const raw = ls.get('bunker.intent'); const it = raw ? JSON.parse(raw) : null; if (it && it.pid === my.pid) { my.intent = it; ui.nick = it.nick || ''; } } catch (e) { /* нет сохранённой заявки */ }
+    if (!ui.nick) ui.nick = ls.get('bunker.nick') || '';
+    ui.code = parseCode(location.hash); if (ui.code.length < 4) ui.code = '';
+    cap.ready = true;
+    window.addEventListener('hashchange', () => { const c = parseCode(location.hash); if (c !== ui.code) location.reload(); });
+    setInterval(leaseLoop, 2500); setInterval(beat, 10000); setInterval(tick, 500);
+    if (ui.code) enter();
+    render();
+  }
+
+  /* ---------- действия ---------- */
+  const host = fn => { if (!activeHost()) return; if (fn(S) !== false) commit(); };
+  const A = {
+    create() {
+      const nick = G.cleanNick(ui.nick); if (!nick) return toast('Введите имя.');
+      let code = ''; for (let i = 0; i < 5; i++) code += ABC[Math.floor(Math.random() * ABC.length)];
+      ui.code = code; ls.set('bunker.nick', nick);
+      S = G.newTable(my.pid, nick); loaded = true; lease = true; ls.set('bunker.host.' + code, JSON.stringify({ tab: TAB, t: Date.now() }));
+      my.intent = { gid: S.gid, pid: my.pid, nick, j: 1, seq: nextSeq() }; saveIntent();
+      location.hash = code; connect(); commit();
+    },
+    enter() { const c = parseCode(ui.codeIn); if (c.length < 4) return toast('Введите код лобби: 5 букв и цифр.'); location.hash = c; },
+    home() { ui.sheet = null; location.hash = ''; if (!location.hash) location.reload(); },
+    copy() {
+      const done = () => toast('Ссылка скопирована. Отправьте её друзьям.');
+      try { navigator.clipboard.writeText(link()).then(done, () => { ui.link = true; render(); }); } catch (e) { ui.link = true; render(); }
+    },
+    share() { try { navigator.share({ title: 'Бункер', text: 'Заходи в игру «Бункер»', url: link() }).catch(() => {}); } catch (e) { A.copy(); } },
+    join() { const nick = G.cleanNick(ui.nick); if (!nick) return toast('Введите имя.'); ls.set('bunker.nick', nick); ui.joinAt = Date.now(); setIntent({ nick, j: 1 }); setTimeout(render, 7000); },
+    leave() { setIntent({ j: 0 }); },
+    set(d) { host(s => { const v = +d.v; if (['rounds', 'seats', 'timer', 'sp'].indexOf(d.k) < 0 || s.phase !== 'lobby') return false; if (d.k === 'seats') { const n = s.players.length, cur = G.seatsFor(s, n); s.set.seats = v === 0 ? 0 : Math.max(1, Math.min(Math.max(1, n - 1), cur + v)); } else s.set[d.k] = v; }); },
+    kick(d) { host(s => G.removePlayer(s, d.p)); },
+    start() { host(s => G.start(s)); },
+    tab(d) { ui.tab = d.t; render(); scrollTop(); },
+    pick(d) { ui.sel = d.k; render(); },
+    reveal() { if (!ui.sel || !S) return; const o = {}; o['r' + S.round] = ui.sel; setIntent({ rv: o }); },
+    done() { if (!S) return; const o = {}; o['r' + S.round] = 1; setIntent({ dn: o }); },
+    skip() { host(s => G.skipTurn(s)); },
+    startVote() { host(s => G.startVote(s)); },
+    nextRound() { host(s => G.nextRound(s)); },
+    vsel(d) { ui.vsel = d.p; render(); },
+    vote() { if (!ui.vsel || !S || !S.vote) return; const o = {}; o['v' + S.vote.id] = ui.vsel; setIntent({ vt: o }); },
+    closeVote() { host(s => G.closeVote(s)); },
+    next() { host(s => G.afterResult(s)); },
+    again() { host(s => { G.toLobby(s); }); ui.sheet = null; },
+    sheet(d) { ui.sheet = d.s; ui.spt = null; render(); },
+    close() { ui.sheet = null; render(); },
+    noop() {},
+    spt(d) { ui.spt = d.p; render(); },
+    spgo() { const p = me(); if (!p || !p.sp) return; const def = SPECIALS[p.sp.i]; if (def.tg && !ui.spt) return; setIntent({ sp: { t: def.tg ? ui.spt : null, n: nextSeq() } }); ui.sheet = null; render(); },
+    remove(d) { host(s => G.removePlayer(s, d.p)); ui.sheet = null; render(); },
+    takeover() { if (!S || !me() || isHostPid()) return; S.host = my.pid; lease = true; ls.set('bunker.host.' + ui.code, JSON.stringify({ tab: TAB, t: Date.now() })); ui.sheet = null; commit(); },
+    reset() { if (!activeHost()) return; ui.sheet = null; S = null; my.intent = null; saveIntent(); pub('s', null, true); ls.set(tableKey(), ''); setTimeout(() => A.home(), 400); }
+  };
+  root.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.hasAttribute('disabled')) return; const fn = A[el.getAttribute('data-a')]; if (fn) { e.preventDefault(); fn(el.dataset); } });
+  root.addEventListener('input', e => { if (e.target.id === 'nick') ui.nick = e.target.value; if (e.target.id === 'code') ui.codeIn = e.target.value; });
+  root.addEventListener('submit', e => { e.preventDefault(); const a = e.target.getAttribute('data-submit'); if (a && A[a]) A[a]({}); });
+
+  const btn = (label, act, o) => h('button', Object.assign({ type: 'button', cls: 'btn ' + ((o && o.kind) || 'pri'), 'data-a': act }, (o && o.attrs) || {}, o && o.off ? { disabled: true } : {}), label);
+  const num = i => (i < 9 ? '0' : '') + (i + 1);
+  const nickOf = pid => { const p = S && G.P(S, pid); return p ? p.nick : '—'; };
+
+  /* ---------- экраны сайта ---------- */
+  const pitch = () => [h('h1', null, 'Мест хватит не всем'), h('p', null, 'Катастрофа уже случилась. Откройте свои карты, спорьте и решайте, кого бункер не примет.')];
+  function view() {
+    const body = !cap.ready ? wait('Загружаемся…')
+      : !ui.code ? home()
+      : cap.failed ? wait('Не удалось подключиться к серверу игры. Проверьте интернет и обновите страницу.', true)
+      : !loaded ? wait(cap.slow ? 'Лобби ' + ui.code + ' пока не отвечает. Возможно, ведущий закрыл страницу или в коде ошибка. Мы продолжаем ждать.' : 'Подключаемся к лобби ' + ui.code + '…', cap.slow)
+      : !S ? closed() : S.phase === 'lobby' ? lobby() : game();
+    const inGame = S && S.phase !== 'lobby';
+    const warn = !ui.code || !loaded ? null : !cap.up ? 'Нет связи с сервером. Переподключаемся…' : hostSilent() ? 'Ведущий не на связи. Игра продолжится, когда он вернётся на страницу.' : null;
+    return [
+      h('header', { cls: 'top' },
+        h('div', { cls: 'brand' }, 'Бункер'),
+        inGame ? h('div', { cls: 'chip' }, S.phase === 'final' ? 'Финал' : 'Раунд ' + S.round + '/' + S.set.rounds) : ui.code ? h('div', { cls: 'chip' }, ui.code) : null,
+        h('button', { type: 'button', cls: 'menu', 'data-a': 'sheet', 'data-s': 'menu', 'aria-label': 'Меню' }, h('span'), h('span'), h('span'))),
+      h('div', { cls: 'hazard', 'aria-hidden': 'true' }),
+      h('main', { id: 'main', cls: 'main' }, warn ? h('p', { cls: 'note warn', 'data-key': 'warn' }, warn) : null, body),
+      inGame ? tabs() : null,
+      ui.sheet ? sheet() : null,
+      ui.toast ? h('div', { cls: 'toast', role: 'status' }, ui.toast) : null
+    ];
+  }
+  function wait(msg, bad) {
+    return [h('section', { cls: 'hero' }, pitch(), h('p', { cls: 'note' + (bad ? ' warn' : '') }, bad ? null : h('span', { cls: 'pulse' }), msg), bad ? btn('На главную', 'home', { kind: 'ghost' }) : null), howto()];
+  }
+  function home() {
+    return [
+      h('section', { cls: 'hero' }, pitch(), nickForm('create', 'Создать лобби'),
+        h('p', { cls: 'note' }, 'Вы станете ведущим и получите ссылку, по которой друзья зайдут со своих телефонов.')),
+      h('section', { cls: 'card' }, h('h2', null, 'Войти по коду'),
+        h('form', { cls: 'row', 'data-submit': 'enter' },
+          h('input', { id: 'code', name: 'code', type: 'text', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'Код лобби', value: ui.codeIn, 'aria-label': 'Код лобби' }),
+          h('button', { type: 'submit', cls: 'btn ghost' }, 'Войти')),
+        h('p', { cls: 'note' }, 'Или просто откройте ссылку, которую прислал ведущий.')),
+      howto()
+    ];
+  }
+  function closed() {
+    return [h('section', { cls: 'hero' }, h('h1', null, 'Лобби закрыто'), h('p', null, 'Ведущий закрыл это лобби. Можно создать своё или войти по другому коду.'), btn('На главную', 'home')), howto()];
+  }
+  function lobby() {
+    const on = online(), p = me(), n = S.players.length, ah = activeHost();
+    const pending = !p && my.intent && my.intent.gid === S.gid && my.intent.j;
+    const seats = G.seatsFor(S, n), late = Date.now() - ui.joinAt > 6500;
+    const list = h('ul', { cls: 'roster' }, S.players.map((q, i) => h('li', { 'data-key': q.pid },
+      h('span', { cls: 'num' }, num(i)), h('span', { cls: 'nm' }, q.nick),
+      q.pid === S.host ? h('span', { cls: 'tag' }, 'ведущий') : null, q.pid === my.pid ? h('span', { cls: 'tag you' }, 'вы') : null,
+      dots() ? h('span', { cls: 'dot' + (on[q.pid] ? ' on' : ''), title: on[q.pid] ? 'на связи' : 'не на связи' }) : null,
+      ah && q.pid !== S.host ? h('button', { type: 'button', cls: 'x', 'data-a': 'kick', 'data-p': q.pid, 'aria-label': 'Убрать ' + q.nick }, '×') : null)));
+    let mine;
+    if (p) mine = p.pid === S.host ? null : h('div', { cls: 'row between' }, h('p', { cls: 'note' }, h('span', { cls: 'pulse' }), 'Вы в лобби. Ждём, когда ведущий начнёт.'), btn('Выйти', 'leave', { kind: 'ghost sm' }));
+    else if (S.kick && S.kick[my.pid]) mine = h('p', { cls: 'note warn' }, 'Ведущий убрал вас из этого лобби.');
+    else if (n >= G.MAXP) mine = h('p', { cls: 'note warn' }, 'Лобби заполнено: ' + G.MAXP + ' игроков.');
+    else mine = [nickForm('join', 'Войти'),
+      pending ? h('p', { cls: 'note' + (late ? ' warn' : '') }, h('span', { cls: 'pulse' }), late ? 'Ведущий пока не ответил. У него должна быть открыта страница игры.' : 'Заявка отправлена, ждём ведущего…') : null];
+    const seg = (k, vals, cur) => h('div', { cls: 'seg' }, vals.map(v => h('button', { type: 'button', 'data-a': 'set', 'data-k': k, 'data-v': v[0], 'aria-pressed': String(cur === v[0]) }, v[1])));
+    const invite = h('section', { cls: 'card' },
+      h('span', { cls: 'lb' }, 'Код лобби'), h('div', { cls: 'code' }, ui.code),
+      h('div', { cls: 'row' }, btn('Скопировать ссылку', 'copy', { kind: ah ? 'pri' : 'ghost' }), navigator.share ? btn('Поделиться', 'share', { kind: 'ghost' }) : null),
+      ui.link ? h('p', { cls: 'preview' }, link()) : null,
+      h('p', { cls: 'note' }, 'Друзья открывают ссылку на своём телефоне и вводят имя. Аккаунты не нужны.'));
+    const settings = ah ? h('section', { cls: 'card' },
+      h('h2', null, 'Настройки партии'),
+      h('div', { cls: 'opt' }, h('span', null, 'Раундов'), seg('rounds', [[5, '5'], [7, '7']], S.set.rounds)),
+      h('div', { cls: 'opt' }, h('span', null, 'Мест в бункере'), h('div', { cls: 'seg' },
+        h('button', { type: 'button', 'data-a': 'set', 'data-k': 'seats', 'data-v': '-1', 'aria-label': 'Меньше мест', disabled: seats <= 1 }, '−'),
+        h('span', { cls: 'val' }, seats + (S.set.seats ? '' : ' · авто')),
+        h('button', { type: 'button', 'data-a': 'set', 'data-k': 'seats', 'data-v': '1', 'aria-label': 'Больше мест', disabled: seats >= n - 1 }, '+'),
+        S.set.seats ? h('button', { type: 'button', 'data-a': 'set', 'data-k': 'seats', 'data-v': '0' }, 'авто') : null)),
+      h('div', { cls: 'opt' }, h('span', null, 'Время на ход'), seg('timer', [[0, 'нет'], [30, '30 с'], [60, '60 с'], [90, '90 с']], S.set.timer)),
+      h('div', { cls: 'opt' }, h('span', null, 'Особые условия'), seg('sp', [[1, 'да'], [0, 'нет']], S.set.sp)),
+      btn(n < G.MINP ? 'Нужно ещё ' + (G.MINP - n) + ' ' + (G.MINP - n === 1 ? 'игрок' : 'игрока') : 'Начать игру', 'start', { off: n < G.MINP, kind: 'pri wide' }),
+      h('p', { cls: 'note' }, 'Не закрывайте эту страницу во время партии: игра идёт через ваш телефон.')) : null;
+    return [
+      h('section', { cls: 'card' },
+        h('div', { cls: 'row between' }, h('h2', null, 'Лобби'), h('span', { cls: 'count' }, n + ' / ' + G.MAXP)),
+        list, mine),
+      invite, settings,
+      isHostPid() && !ah ? h('p', { cls: 'note' }, h('span', { cls: 'pulse' }), 'Управление ведущего открыто в другой вашей вкладке.') : null,
+      howto()
+    ];
+  }
+  function sheet() {
+    let body;
+    if (ui.sheet === 'special') {
+      const p = me(), d = p && p.sp ? SPECIALS[p.sp.i] : null;
+      if (!d) body = [h('p', null, 'Карты нет.')];
+      else body = [h('span', { cls: 'lb' }, 'Особое условие'), h('h2', null, d.n), h('p', null, d.d),
+        d.tg ? h('div', { cls: 'cands' }, G.alive(S).filter(q => q.pid !== my.pid).map(q => h('button', { type: 'button', cls: 'cand', 'data-a': 'spt', 'data-p': q.pid, 'aria-pressed': String(ui.spt === q.pid) }, h('span', { cls: 'num' }, num(S.players.indexOf(q))), h('span', { cls: 'nm' }, q.nick)))) : null,
+        btn('Разыграть сейчас', 'spgo', { off: !!d.tg && !ui.spt, kind: 'pri wide' }),
+        h('p', { cls: 'note' }, 'Карту можно разыграть один раз. Отменить нельзя.')];
+    } else if (ui.sheet === 'rules') {
+      body = [h('h2', null, 'Правила'),
+        h('p', null, 'Цель — попасть в бункер. Мест меньше, чем игроков, поэтому часть группы останется снаружи.'),
+        h('h3', null, 'Раунд'),
+        h('p', null, 'Игроки ходят по очереди. В свой ход открываете одну карту из личного дела и объясняете, чем полезны. В первом раунде все открывают профессию.'),
+        h('h3', null, 'Голосование'),
+        h('p', null, 'После ходов идёт обсуждение, затем тайное голосование. За себя голосовать нельзя. При ничьей — переголосование между лидерами, при второй ничьей решает жребий. В первом раунде никого не изгоняют.'),
+        h('h3', null, 'Особые условия'),
+        h('p', null, 'У каждого есть одна такая карта. Её можно разыграть один раз, пока вы в игре: поменяться картой, получить защиту, удвоить голос и так далее.'),
+        h('h3', null, 'Финал'),
+        h('p', null, 'Когда людей остаётся столько же, сколько мест, двери закрываются, а все карты открываются.')];
+    } else {
+      const ah = activeHost(), inGame = S && S.phase !== 'lobby';
+      body = [h('h2', null, 'Меню'),
+        ui.code ? h('dl', { cls: 'facts' }, h('dt', null, 'Лобби'), h('dd', null, ui.code), h('dt', null, 'Связь'), h('dd', null, cap.up ? 'на связи (' + cap.up + ' из ' + conns.length + ')' : 'нет соединения'),
+          S ? [h('dt', null, 'Ведущий'), h('dd', null, nickOf(S.host) + (isHostPid() ? ' (вы)' : hostSilent() ? ' — не на связи' : ''))] : null) : null,
+        btn('Правила', 'sheet', { kind: 'ghost wide', attrs: { 'data-s': 'rules' } }),
+        S && S.phase === 'lobby' ? null : ui.code && S ? btn('Скопировать ссылку на игру', 'copy', { kind: 'ghost wide' }) : null,
+        ah && inGame ? btn('Закончить партию и вернуться в лобби', 'again', { kind: 'ghost wide' }) : null,
+        ah && inGame && S.phase !== 'final' ? [h('h3', null, 'Убрать игрока из партии'), h('div', { cls: 'cands' }, G.alive(S).map(q => h('button', { type: 'button', cls: 'cand', 'data-a': 'remove', 'data-p': q.pid }, h('span', { cls: 'num' }, num(S.players.indexOf(q))), h('span', { cls: 'nm' }, q.nick))))] : null,
+        S && me() && hostSilent() ? [h('p', { cls: 'note' }, 'Ведущий пропал? Любой игрок может взять управление на себя.'), btn('Стать ведущим', 'takeover', { kind: 'ghost wide' })] : null,
+        ah ? btn('Закрыть лобби для всех', 'reset', { kind: 'danger wide' }) : null,
+        ui.code ? btn('Выйти на главную', 'home', { kind: 'ghost wide' }) : null];
+    }
+    return h('div', { cls: 'veil', 'data-a': 'close' }, h('div', { cls: 'sheet', role: 'dialog', 'aria-modal': 'true', 'data-a': 'noop' }, h('button', { type: 'button', cls: 'x', 'data-a': 'close', 'aria-label': 'Закрыть' }, '×'), body));
+  }
+  function h(tag, a) {
+    const el = document.createElement(tag);
+    if (a) for (const k in a) { const v = a[k]; if (v == null || v === false) continue; el.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : String(v)); }
+    for (let i = 2; i < arguments.length; i++) put(el, arguments[i]);
+    return el;
+  }
+  function put(el, c) { if (c == null || c === false || c === '') return; if (Array.isArray(c)) { c.forEach(x => put(el, x)); return; } el.appendChild(c.nodeType ? c : document.createTextNode(String(c))); }
+  function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || (a.nodeType === 1 && a.getAttribute('data-key') !== b.getAttribute('data-key'))) { a.replaceWith(b); return; }
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    Array.from(a.attributes).forEach(at => { if (!b.hasAttribute(at.name)) a.removeAttribute(at.name); });
+    Array.from(b.attributes).forEach(at => { if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value); });
+    const ac = Array.from(a.childNodes), bc = Array.from(b.childNodes);
+    for (let i = 0; i < bc.length; i++) { if (i < ac.length) morph(ac[i], bc[i]); else a.appendChild(bc[i]); }
+    for (let i = bc.length; i < ac.length; i++) ac[i].remove();
+  }
+  function render() { const next = h('div', { id: 'app', cls: 'app' }, view()); morph(root, next); }
+  function howto() {
+    return h('section', { cls: 'card how' },
+      h('h2', null, 'Как идёт партия'),
+      h('ol', null,
+        h('li', null, 'Каждый получает личное дело: профессия, здоровье, багаж и ещё четыре карты. Их видит только владелец.'),
+        h('li', null, 'В свой ход игрок открывает одну карту и объясняет, зачем он нужен бункеру.'),
+        h('li', null, 'После обсуждения — голосование. Кто набрал больше голосов, остаётся снаружи.'),
+        h('li', null, 'Игра заканчивается, когда людей столько же, сколько мест в бункере.')));
+  }
+  function nickForm(act, label) {
+    return h('form', { cls: 'row', 'data-submit': act },
+      h('input', { id: 'nick', name: 'nick', type: 'text', maxlength: '18', autocomplete: 'off', placeholder: 'Ваше имя', value: ui.nick, 'aria-label': 'Ваше имя' }),
+      h('button', { type: 'submit', cls: 'btn pri' }, label));
+  }
+  function timerText() {
+    if (!S || S.phase !== 'reveal' || !S.set.timer) return '';
+    const left = S.set.timer - Math.floor((Date.now() - ui.localTs) / 1000);
+    return left > 0 ? Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) : 'время вышло';
+  }
+  function tick() {
+    const t = document.getElementById('timer'); if (t) { const s = timerText(); if (t.textContent !== s) t.textContent = s; t.className = 'timer' + (s === 'время вышло' ? ' over' : ''); }
+    if (ui.freshUntil && Date.now() > ui.freshUntil) { ui.freshUntil = 0; ui.freshKey = ''; render(); }
+  }
+  function now() {
+    const p = me(), ah = activeHost(), al = G.alive(S);
+    const kids = [];
+    const head = (t, sub) => { kids.push(h('h2', null, t)); if (sub) kids.push(h('p', null, sub)); };
+    let tone = 'now';
+    if (S.phase === 'reveal') {
+      const cur = G.P(S, S.ord[S.turn]) || {}, mine = cur.pid === my.pid, did = cur.rr === S.round, hk = cur.tr ? G.hidden(cur) : [];
+      const tm = S.set.timer ? h('span', { id: 'timer', cls: 'timer' }, timerText()) : null;
+      const step = h('span', { cls: 'step' }, 'ход ' + (S.turn + 1) + ' из ' + S.ord.length);
+      if (mine) {
+        tone = 'now mine';
+        const sent = my.intent && my.intent.gid === S.gid;
+        if (!did && hk.length) {
+          const opts = S.round === 1 && hk.indexOf('prof') >= 0 ? ['prof'] : hk;
+          const wait = sent && fresh() && my.intent.rv && my.intent.rv['r' + S.round] === ui.sel;
+          head('Ваш ход', S.round === 1 ? 'В первом раунде все открывают профессию.' : 'Выберите карту, которую увидят все.');
+          kids.push(h('div', { cls: 'chips' }, opts.map(k => h('button', { type: 'button', cls: 'pick', 'data-a': 'pick', 'data-k': k, 'aria-pressed': String(ui.sel === k) }, TN[k]))));
+          if (ui.sel && opts.indexOf(ui.sel) >= 0) kids.push(h('p', { cls: 'preview' }, h('b', null, TN[ui.sel] + ': '), cur.tr[ui.sel].t));
+          kids.push(h('div', { cls: 'row between' }, btn(wait ? 'Открываем…' : 'Открыть всем', 'reveal', { off: !ui.sel || opts.indexOf(ui.sel) < 0 || !!wait }), h('span', { cls: 'meta' }, step, tm)));
+        } else {
+          const wait = sent && fresh() && my.intent.dn && my.intent.dn['r' + S.round];
+          head('Ваш ход', did ? 'Карта открыта. Расскажите, почему бункеру нужны именно вы.' : 'Все ваши карты уже открыты. Скажите своё слово.');
+          kids.push(h('div', { cls: 'row between' }, btn(wait ? 'Передаём…' : 'Передать ход', 'done', { off: !!wait }), h('span', { cls: 'meta' }, step, tm)));
+        }
+      } else {
+        head('Ходит ' + (cur.nick || '—'), did ? 'Карта открыта, игрок говорит.' : 'Выбирает, какую карту открыть.');
+        kids.push(h('div', { cls: 'row between' }, ah ? btn('Пропустить ход', 'skip', { kind: 'ghost' }) : h('span'), h('span', { cls: 'meta' }, step, tm)));
+      }
+    } else if (S.phase === 'discuss') {
+      const last = S.round >= S.set.rounds;
+      head('Обсуждение', S.ex > 0 ? 'В этом раунде снаружи ' + (S.ex === 1 ? 'остаётся один игрок.' : 'остаются игроки: ' + S.ex + '.') : 'В этом раунде никого не изгоняют.');
+      if (ah) kids.push(S.ex > 0 ? btn('Начать голосование', 'startVote') : btn(last ? 'К финалу' : 'Следующий раунд', 'nextRound'));
+      else kids.push(h('p', { cls: 'note' }, h('span', { cls: 'pulse' }), 'Дальше ведёт ' + nickOf(S.host) + '.'));
+    } else if (S.phase === 'vote') {
+      const vt = S.vote, vs = G.voters(S), done = vs.filter(q => vt.v[q.pid]).length, mineV = vt.v[my.pid];
+      tone = p && p.alive && !mineV ? 'now mine' : 'now';
+      head(vt.re ? 'Переголосование' : 'Голосование', vt.re ? 'Ничья. Выберите одного из тех, кто набрал поровну.' : 'Кого бункер не примет?');
+      const shield = al.filter(q => S.imm[q.pid] === S.round).map(q => q.nick);
+      if (shield.length) kids.push(h('p', { cls: 'note' }, 'Под защитой в этом раунде: ' + shield.join(', ') + '.'));
+      if (p && p.alive) {
+        const cur = ui.vsel || mineV;
+        const sent = fresh() && my.intent && my.intent.gid === S.gid && my.intent.vt && my.intent.vt['v' + vt.id];
+        kids.push(h('div', { cls: 'cands' }, vt.c.filter(c => c !== my.pid).map(c => h('button', { type: 'button', cls: 'cand', 'data-a': 'vsel', 'data-p': c, 'aria-pressed': String(cur === c) },
+          h('span', { cls: 'num' }, num(S.players.findIndex(q => q.pid === c))), h('span', { cls: 'nm' }, nickOf(c))))));
+        kids.push(btn(mineV && (!ui.vsel || ui.vsel === mineV) ? 'Голос принят' : (sent && sent === ui.vsel ? 'Отправляем…' : (mineV ? 'Изменить голос' : 'Проголосовать')), 'vote', { off: !ui.vsel || ui.vsel === mineV || (sent && sent === ui.vsel), kind: 'pri wide' }));
+        if (S.dbl[my.pid] === S.round) kids.push(h('p', { cls: 'note' }, 'Ваш голос в этом раунде считается за два.'));
+      }
+      const wait = vs.filter(q => !vt.v[q.pid]).map(q => q.nick);
+      kids.push(h('p', { cls: 'note' }, 'Проголосовали ' + done + ' из ' + vs.length + (wait.length && wait.length <= 6 ? '. Ждём: ' + wait.join(', ') + '.' : '.')));
+      if (ah) kids.push(btn('Завершить голосование', 'closeVote', { kind: 'ghost', off: !done }));
+    } else if (S.phase === 'voteResult') {
+      const r = S.res || {}, nd = G.need(S);
+      tone = 'now res';
+      if (r.out) {
+        kids.push(h('div', { cls: 'stamp big' }, 'Изгнан'));
+        head(nickOf(r.out), r.by === 'lot' ? 'Снова ничья — решил жребий.' : r.by === 'solo' ? 'Других кандидатов не осталось.' : 'Большинство решило: этому игроку места нет.');
+        const rows = Object.keys(r.tally || {}).map(c => [c, r.tally[c]]).sort((a, b) => b[1] - a[1]);
+        const max = rows.length ? Math.max(1, rows[0][1]) : 1;
+        if (rows.length) kids.push(h('ul', { cls: 'tally' }, rows.map(x => h('li', { cls: x[0] === r.out ? 'out' : '' }, h('span', { cls: 'nm' }, nickOf(x[0])), h('span', { cls: 'bar' }, h('i', { style: 'width:' + Math.round(100 * x[1] / max) + '%' })), h('span', { cls: 'n' }, x[1])))));
+      } else head('Никто не изгнан', 'Все кандидаты оказались под защитой.');
+      if (ah) kids.push(btn(nd <= 0 ? 'К финалу' : r.left > 0 ? 'Следующее голосование' : S.round >= S.set.rounds ? 'Ещё одно голосование' : 'Следующий раунд', 'next'));
+      else kids.push(h('p', { cls: 'note' }, h('span', { cls: 'pulse' }), 'Дальше ведёт ' + nickOf(S.host) + '.'));
+    } else {
+      const v = G.verdict(S); tone = 'now fin';
+      head('Двери закрыты', v.text);
+      kids.push(h('ul', { cls: 'checks' }, v.checks.map(c => h('li', { cls: c.ok ? 'ok' : 'bad' }, h('span', { cls: 'mk' }, c.ok ? '✓' : '×'), h('span', null, c.n + (c.ok && c.who ? ': ' + c.who.join(', ') : '')))),
+        v.sick * 2 > G.alive(S).length ? h('li', { cls: 'bad' }, h('span', { cls: 'mk' }, '×'), h('span', null, 'Больше половины группы с серьёзными болезнями')) : null));
+      kids.push(h('p', { cls: 'note' }, 'Это подсказка по профессиям и здоровью. Последнее слово — за вашим спором.'));
+      if (ah) kids.push(btn('Новая партия тем же составом', 'again', { kind: 'pri wide' }));
+    }
+    if (isHostPid() && !ah && S.phase !== 'final') kids.push(h('p', { cls: 'note' }, 'Управление ведущего открыто в другой вашей вкладке.'));
+    return h('section', { cls: tone, 'data-key': 'now-' + S.phase }, kids);
+  }
+  function dossier(q, i, full) {
+    const on = online(), cur = S.phase === 'reveal' && S.ord[S.turn] === q.pid;
+    const lines = G.TK.filter(k => full || q.rev[k]).map(k => {
+      const fresh = ui.freshKey === q.pid + ':' + k && !full;
+      return h('div', { cls: 'ln' + (fresh ? ' fresh' : ''), 'data-key': k + (fresh ? 'f' : '') },
+        h('span', { cls: 'lb' }, TN[k]), h('span', { cls: 'vl' }, q.tr[k].t),
+        full ? h('span', { cls: 'st' + (q.rev[k] ? ' open' : '') }, q.rev[k] ? 'открыто' : 'секретно') : null);
+    });
+    const hid = G.hidden(q).length;
+    return h('article', { cls: 'file' + (q.alive ? '' : ' gone') + (cur ? ' cur' : ''), 'data-key': 'f' + q.pid + (full ? 'me' : '') },
+      h('header', null,
+        h('span', { cls: 'num' }, '№ ' + num(i)), h('span', { cls: 'nm' }, q.nick),
+        q.pid === my.pid && !full ? h('span', { cls: 'tag you' }, 'вы') : null,
+        q.pid === S.host ? h('span', { cls: 'tag' }, 'ведущий') : null,
+        q.alive && S.imm[q.pid] === S.round && S.phase !== 'final' ? h('span', { cls: 'tag' }, 'защита') : null,
+        cur ? h('span', { cls: 'tag turn' }, 'ходит') : null,
+        dots() && q.alive && S.phase !== 'final' ? h('span', { cls: 'dot' + (on[q.pid] ? ' on' : ''), title: on[q.pid] ? 'на связи' : 'не на связи' }) : null,
+        !q.alive ? h('span', { cls: 'stamp' }, 'Изгнан · р. ' + q.out) : S.phase === 'final' ? h('span', { cls: 'stamp in' }, 'В бункере') : null),
+      lines.length ? lines : h('p', { cls: 'empty' }, 'Карты ещё не открыты.'),
+      !full && hid ? h('div', { cls: 'redact', 'aria-label': 'Закрытых карт: ' + hid }, h('span', { cls: 'lb' }, 'Засекречено'), Array.from({ length: hid }, (_, j) => h('i', { style: 'width:' + (28 + ((i * 7 + j * 13) % 5) * 9) + 'px' }))) : null);
+  }
+  function table() {
+    const idx = {}; S.players.forEach((q, i) => { idx[q.pid] = i; });
+    const order = S.phase === 'final' ? S.players.slice().sort((a, b) => (b.alive - a.alive)) : S.players;
+    const seats = S.bun.seats, al = G.alive(S).length;
+    return [now(),
+      h('div', { cls: 'bar2' }, h('span', null, S.phase === 'final' ? 'В бункере: ' + al : 'В игре ' + al + ' · мест ' + seats), h('span', null, S.phase === 'final' ? 'Снаружи: ' + (S.players.length - al) : 'лишних: ' + Math.max(0, al - seats))),
+      h('div', { cls: 'files' }, order.map(q => dossier(q, idx[q.pid], false)))];
+  }
+  function mine() {
+    const p = me();
+    if (!p) return h('section', { cls: 'card' }, h('h2', null, 'Вы наблюдатель'), h('p', null, 'Партия уже идёт. Вы видите стол, но не участвуете. В следующую партию можно войти из лобби.'));
+    const i = S.players.indexOf(p), kids = [dossier(p, i, true)];
+    if (p.sp) {
+      const d = SPECIALS[p.sp.i], ok = p.alive && !p.sp.u && (S.phase === 'reveal' || S.phase === 'discuss' || S.phase === 'vote');
+      const sent = !p.sp.u && fresh() && my.intent && my.intent.gid === S.gid && my.intent.sp;
+      kids.push(h('section', { cls: 'special' + (p.sp.u ? ' used' : '') },
+        h('span', { cls: 'lb' }, 'Особое условие'), h('h3', null, d.n), h('p', null, d.d),
+        p.sp.u ? h('p', { cls: 'note' }, 'Карта разыграна.') : btn(sent && !d.tg ? 'Разыгрываем…' : 'Разыграть', 'sheet', { off: !ok || (sent && !d.tg), kind: 'dark', attrs: { 'data-s': 'special' } }),
+        !p.sp.u && !ok ? h('p', { cls: 'note' }, p.alive ? 'Сейчас разыграть нельзя.' : 'Вы вне игры.') : null));
+    }
+    kids.push(h('p', { cls: 'hint' }, 'Закрытые карты видите только вы. Откроете — увидят все.'));
+    return kids;
+  }
+  function bunker() {
+    const c = CATS[S.cat.i], b = S.bun, pl = G.plan(S);
+    return [
+      h('section', { cls: 'card' }, h('span', { cls: 'lb' }, 'Катастрофа'), h('h2', null, c.t), h('p', null, c.d),
+        h('dl', { cls: 'facts' }, h('dt', null, 'В бункере нужно провести'), h('dd', null, G.span(b.stay)), h('dt', null, 'На поверхности уцелело'), h('dd', null, '≈ ' + S.cat.pop + '% людей'))),
+      h('section', { cls: 'card' }, h('span', { cls: 'lb' }, 'Убежище'), h('h2', null, 'Мест: ' + b.seats),
+        h('dl', { cls: 'facts' }, h('dt', null, 'Площадь'), h('dd', null, b.area + ' м²'), h('dt', null, 'Запас еды'), h('dd', null, 'на ' + G.span(b.food))),
+        h('ul', { cls: 'feats' }, b.g.map(i => h('li', { cls: 'ok' }, h('span', { cls: 'mk' }, '+'), FEATS_GOOD[i])), b.b.map(i => h('li', { cls: 'bad' }, h('span', { cls: 'mk' }, '−'), FEATS_BAD[i])))),
+      h('section', { cls: 'card' }, h('span', { cls: 'lb' }, 'Сколько изгоняют по раундам'),
+        h('div', { cls: 'plan' }, pl.map((e, r) => h('div', { cls: 'pr' + (r + 1 === S.round && S.phase !== 'final' ? ' cur' : '') + (r + 1 < S.round || S.phase === 'final' ? ' past' : '') }, h('b', null, e || '—'), h('span', null, 'р. ' + (r + 1)))))),
+      h('section', { cls: 'card' }, h('span', { cls: 'lb' }, 'Хроника'), h('ol', { cls: 'log', reversed: true }, S.log.slice().reverse().map(t => h('li', null, t))))
+    ];
+  }
+  function game() { return ui.tab === 'me' ? mine() : ui.tab === 'bunker' ? bunker() : table(); }
+  function tabs() {
+    const p = me(), turn = S.phase === 'reveal' && S.ord[S.turn] === my.pid, vote = S.phase === 'vote' && p && p.alive && !S.vote.v[my.pid];
+    const t = (id, label, flag) => h('button', { type: 'button', 'data-a': 'tab', 'data-t': id, 'aria-pressed': String(ui.tab === id) }, label, flag ? h('i', { cls: 'badge' }) : null);
+    return h('nav', { cls: 'tabs' }, t('table', 'Стол', (turn || vote) && ui.tab !== 'table'), t('me', 'Моё дело'), t('bunker', 'Бункер'));
+  }
+  boot();
+})();
+
+</script>
+</body>
+</html>
